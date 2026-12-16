@@ -1,0 +1,10 @@
+{
+  "properties": {
+    "includeTests": {
+      "type": "boolean",
+      "title": "Include test sources",
+      "description": "Analyze Kotlin test source sets as well as production sources. Refresh the diagram after changing this setting.",
+      "default": false
+    }
+  }
+}

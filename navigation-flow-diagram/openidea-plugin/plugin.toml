@@ -1,0 +1,36 @@
+id = "dev.inmo.openidea.navigation.flow.diagram"
+name = "Navigation Flow Diagram"
+version = "0.1.2"
+description = "Diagrams and source navigation for dev.inmo.navigation with a bundled Kotlin analyzer. Requires Java 17+."
+authors = ["InsanusMokrassar"]
+homepage = "https://github.com/InsanusMokrassar/IDEAPlugins"
+categories = ["frameworks", "tools"]
+engines.openidea = "^1.6"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:navigation", "on-command:*"]
+
+[capabilities]
+required = ["project.read", "editor.read", "process:java", "events", "clipboard"]
+
+[[contributes.commands]]
+id = "show"
+title = "Show Navigation Flow Diagram"
+category = "Navigation Flow Diagram"
+
+[[contributes.menus]]
+menu = "tools"
+command = "show"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "show"
+
+[[contributes.views]]
+id = "navigation"
+title = "Navigation Flow Diagram"
+location = "bottom"
+web = "web/index.html"
+
+[contributes.settings]
+title = "Navigation Flow Diagram"
+schema = "settings.schema.json"

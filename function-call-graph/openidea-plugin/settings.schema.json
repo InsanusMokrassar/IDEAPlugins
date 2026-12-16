@@ -1,0 +1,16 @@
+{
+  "properties": {
+    "includeTests": {
+      "type": "boolean",
+      "title": "Include test sources",
+      "description": "Include test modules when resolving callers and callees. Refresh after changing this setting.",
+      "default": false
+    },
+    "modelPath": {
+      "type": "string",
+      "title": "Project analysis model",
+      "description": "Optional project-relative path to the exported module and dependency-classpath model. Empty uses .openidea/analysis.json when present.",
+      "default": ""
+    }
+  }
+}

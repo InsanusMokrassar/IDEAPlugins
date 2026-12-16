@@ -1,0 +1,16 @@
+// Applied by each standalone JVM analyzer. Only runtime JARs enter the Wasm payload.
+tasks.register('bundleRuntime', Zip) {
+    dependsOn tasks.named('jar')
+    from(tasks.named('jar')) { into 'lib' }
+    from(configurations.runtimeClasspath) { into 'lib' }
+    archiveFileName = 'analyzer-runtime.zip'
+    destinationDirectory = layout.buildDirectory.dir('openidea')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    doLast {
+        if (archiveFile.get().asFile.length() > 160L * 1024 * 1024) {
+            throw new GradleException('Bundled analyzer exceeds the OpenIDEA Wasm memory budget (160 MiB).')
+        }
+    }
+}

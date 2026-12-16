@@ -113,4 +113,16 @@ class GraphRendererTest {
         assertTrue(GraphRenderer.dot(graph).endsWith("}\n"))
         assertEquals("{\"configurations\":[],\"views\":[],\"transitions\":[],\"diagnostics\":[]}\n", GraphRenderer.json(graph))
     }
+
+    @Test
+    fun `optional source hashes are sorted and JSON escaped without changing graph fields`() {
+        val graph = NavigationGraph()
+        val hashes = linkedMapOf("z\\file.kt" to "second", "a\"\n.kts" to "first\"\\\n")
+        val prefix = "{\"configurations\":[],\"views\":[],\"transitions\":[],\"diagnostics\":[]"
+        val expected = "$prefix,\"sourceHashes\":{\"a\\\"\\n.kts\":\"first\\\"\\\\\\n\",\"z\\\\file.kt\":\"second\"}}\n"
+        assertEquals(expected, GraphRenderer.json(graph, hashes))
+        assertEquals(expected, GraphRenderer.json(graph, hashes.entries.reversed().associate { it.toPair() }))
+        assertEquals("$prefix,\"sourceHashes\":{}}\n", GraphRenderer.json(graph, emptyMap()))
+        assertEquals("$prefix}\n", GraphRenderer.json(graph, null))
+    }
 }

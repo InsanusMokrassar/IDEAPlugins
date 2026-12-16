@@ -52,9 +52,9 @@ object GraphRenderer {
     }
 
     /** Every declaration, registration, call site and diagnostic is retained in JSON. */
-    fun json(graph: NavigationGraph): String {
+    fun json(graph: NavigationGraph, sourceHashes: Map<String, String>? = null): String {
         val ordered = OrderedGraph(graph)
-        return jsonObject(
+        val properties = mutableListOf(
             "configurations" to jsonArray(ordered.configurations.map {
                 jsonObject("name" to jsonString(it.name), "declaration" to it.declaration.json())
             }),
@@ -78,7 +78,13 @@ object GraphRenderer {
             "diagnostics" to jsonArray(ordered.diagnostics.map {
                 jsonObject("location" to (it.location?.json() ?: "null"), "message" to jsonString(it.message))
             }),
-        ) + "\n"
+        )
+        if (sourceHashes != null) {
+            properties += "sourceHashes" to jsonObject(*sourceHashes.toSortedMap().map { (path, hash) ->
+                path to jsonString(hash)
+            }.toTypedArray())
+        }
+        return jsonObject(*properties.toTypedArray()) + "\n"
     }
 
     private val locationOrder = compareBy<SourceLocation>({ it.path }, { it.offset }, { it.line }, { it.column })

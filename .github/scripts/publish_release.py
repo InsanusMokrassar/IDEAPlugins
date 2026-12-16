@@ -109,8 +109,13 @@ def main():
         release = api(f"{base}/releases", "POST", {
             "tag_name": tag, "target_commitish": commit,
             "name": f"{repository.rsplit('/', 1)[-1]} {os.environ['BUNDLE_VERSION']}", "draft": True,
-            "body": "Extract the three plugin ZIPs from this bundle and install each separately "
-                    "using Install Plugin from Disk.\n\n"
+            "body": "Extract this bundle and choose the packages for your IDE:\n\n"
+                    "- IntelliJ IDEA: install the three ZIPs from intellij/ separately "
+                    "using Install Plugin from Disk.\n"
+                    "- OpenIDEA: install the three .oiplugin packages from openidea/ separately "
+                    "using Install Plugin from Package File. Java 17+ is required; the analyzers are bundled.\n\n"
+                    "For Gradle projects in Koin Dependency Navigation and Function Call Graph, "
+                    "use Project setup, run the displayed command, then Refresh.\n\n"
                     f"Built from commit {commit} on main.\n\n"
                     f"Build: {server}/{repository}/actions/runs/{os.environ['GITHUB_RUN_ID']}\n",
         })

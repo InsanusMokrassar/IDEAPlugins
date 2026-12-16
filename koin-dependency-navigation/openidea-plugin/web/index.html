@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Koin Dependencies</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div><h1>Koin dependencies</h1><p id="project" class="muted">Waiting for project</p></div>
+    <div class="actions"><button id="setup" type="button">Project setup</button><button id="refresh" class="primary" type="button">Refresh</button></div>
+  </header>
+  <div id="status" class="status" role="status" aria-live="polite" data-state="idle">
+    <strong id="status-title">Ready to index</strong>
+    <span id="status-message">Save your files and Refresh. The analyzer is included.</span>
+  </div>
+  <p class="help">Select a definition to find its lookups, or a lookup to find matching definitions. Save and Refresh after editing.</p>
+  <section id="setup-panel" class="setup-panel" aria-labelledby="setup-heading" hidden>
+    <h2 id="setup-heading">Project setup</h2>
+    <p id="setup-message"></p>
+    <pre id="setup-command" tabindex="0"></pre>
+    <button id="copy-setup" type="button">Copy command</button>
+    <span id="setup-notice" class="muted" role="status" aria-live="polite"></span>
+  </section>
+  <main>
+    <div class="filters">
+      <label for="search">Search<input id="search" type="search" placeholder="Type, qualifier, operation or path" autocomplete="off" spellcheck="false"></label>
+      <label for="kind">Show<select id="kind"><option value="ALL">All sites</option><option value="DEFINITION">Definitions</option><option value="LOOKUP">Lookups</option></select></label>
+      <button id="clear" type="button" hidden>Clear search</button>
+    </div>
+    <p id="counts" class="muted counts">No index yet</p>
+    <div class="panes">
+      <section class="sites-pane" aria-labelledby="sites-heading">
+        <h2 id="sites-heading">Indexed sites</h2>
+        <ul id="sites" class="site-list"></ul>
+        <p id="empty" class="empty">Refresh to load Koin definitions and lookups.</p>
+      </section>
+      <section class="details-pane" aria-labelledby="details-heading">
+        <h2 id="details-heading">Navigation targets</h2>
+        <div id="details"><p class="muted">Select an indexed site.</p></div>
+      </section>
+    </div>
+    <section class="diagnostics" aria-labelledby="diagnostics-heading">
+      <h2 id="diagnostics-heading">Diagnostics <span id="diagnostic-count" class="muted"></span></h2>
+      <div id="diagnostics"><p class="muted">No index yet.</p></div>
+    </section>
+  </main>
+</body>
+</html>

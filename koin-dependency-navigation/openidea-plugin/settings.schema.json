@@ -1,0 +1,16 @@
+{
+  "properties": {
+    "includeTests": {
+      "type": "boolean",
+      "title": "Include test sources",
+      "description": "Include test modules from the project analysis model. Refresh after changing this setting.",
+      "default": false
+    },
+    "modelPath": {
+      "type": "string",
+      "title": "Project analysis model",
+      "description": "Optional project-relative model path. Defaults to .openidea/analysis.json. Refresh after changing this setting.",
+      "default": ""
+    }
+  }
+}

@@ -13,6 +13,12 @@
 | [`navigation-flow-diagram`](navigation-flow-diagram/README.md) | Переходы и диаграмма `dev.inmo.navigation`; также самостоятельный CLI | `navigation-flow-diagram-0.1.2.zip` |
 | [`function-call-graph`](function-call-graph/README.md) | Диаграмма вызовов Kotlin/JVM и Java | `function-call-graph-0.1.2.zip` |
 
+Для **OpenIDEA 0.1.43+** есть отдельные версии всех трёх плагинов.
+Сборка — `./build-openidea-plugins.sh`, результат — три `.oiplugin` в `local.openidea/`.
+Анализаторы и библиотеки включены в пакеты; путь к CLI указывать не нужно. Нужна Java 17+.
+Koin и Function Call Graph используют экспортированную модель source sets и зависимостей проекта.
+Установка, команда **Project setup**, возможности и проверки описаны в [инструкции OpenIDEA](openidea/README.md).
+
 ## Собрать все плагины
 
 Нужны **JDK 25**, **JDK 17** для анализатора/CLI Navigation Flow Diagram и Bash для скрипта.
@@ -47,11 +53,11 @@ JAVA_HOME="$IDEA_PATH/jbr" ./build-plugins.sh -PlocalIdePath="$IDEA_PATH"
 Все команды выполняются из корня репозитория:
 
 ```bash
-# Тесты всех модулей, проверка структуры и Plugin Verifier для всех трёх плагинов.
-./gradlew check
+# Тесты IntelliJ-плагинов и Navigation CLI, проверка структуры и Plugin Verifier.
+./gradlew :check
 
 # Те же проверки вместе со сборкой ZIP в local.dists.
-./build-plugins.sh check
+./build-plugins.sh :check
 
 # Работа с отдельным плагином.
 ./gradlew :koin-dependency-navigation:buildPlugin
@@ -63,7 +69,8 @@ JAVA_HOME="$IDEA_PATH/jbr" ./build-plugins.sh -PlocalIdePath="$IDEA_PATH"
 ```
 
 При необходимости добавьте `-PlocalIdePath=/path/to/intellij-idea` к любой команде.
-`./gradlew build` также выполняет общие проверки и собирает три ZIP.
+`./gradlew :build` также выполняет общие проверки и собирает три IntelliJ ZIP.
+Двоеточие выбирает корневую задачу: `:check` не запускает отдельные OpenIDEA-проверки.
 Отчёты тестов находятся в `<модуль>/build/reports/tests/test/`, отчёты совместимости —
 в `<модуль>/build/reports/pluginVerifier/`. У каждого плагина отдельная IDE sandbox.
 
@@ -83,31 +90,59 @@ JDK 17; Kotlin compiler остаётся `compileOnly` для анализато
 
 ## GitHub Actions и публикация
 
-Workflow **Package IDEAPlugins** выполняет общие проверки и собирает единый
-`IDEAPlugins-1.0.0.zip` с тремя установочными ZIP плагинов внутри. Имя архива и GitHub Release
-берётся из текущего имени репозитория через `GITHUB_REPOSITORY`, а версия — из
-`bundleVersion` в корневом `gradle.properties`. Версии отдельных плагинов независимы.
+Сборка разделена на три workflow:
 
-Один и тот же архив публикуется в GitHub Release **IDEAPlugins 1.0.0** с тегом
-`IDEAPlugins-v1.0.0` и сохраняется как Actions artifact на 14 дней, без дополнительной ZIP-обёртки.
-При ошибке отчёты всех модулей сохраняются на 7 дней. Для установки распакуйте общий архив,
-затем установите каждый из трёх ZIP через **Install Plugin from Disk**.
+- **Build IntelliJ IDEA plugins** (`intellij.yml`) проверяет и собирает три IntelliJ ZIP,
+  затем сохраняет их в artifact `idea-plugins-intellij`.
+- **Build OpenIDEA plugins** (`openidea.yml`) проверяет и собирает три самодостаточных
+  `.oiplugin`, затем сохраняет их в artifact `idea-plugins-openidea`.
+- **Package IDEAPlugins** (`package.yml`) при push в `main` или ручном запуске на `main`
+  вызывает первые два workflow параллельно. Задача `bundle` ждёт успеха обоих,
+  скачивает их артефакты из этого же запуска и создаёт общий ZIP без повторной сборки.
 
-Локально после `./build-plugins.sh` общий архив можно получить той же командой, что в CI:
+Оба платформенных workflow можно запускать вручную отдельно. Такой запуск сохраняет только
+пакеты выбранной IDE; GitHub Release создаёт общий workflow. Все Actions artifacts хранятся
+14 дней, отчёты неудачных проверок — 7 дней. Сборки и упаковка относятся к одному коммиту;
+артефакты других запусков не подмешиваются.
+
+Общий архив `IDEAPlugins-1.1.0.zip` содержит:
+
+```text
+intellij/
+  koin-dependency-navigation-1.0.4.zip
+  navigation-flow-diagram-0.1.2.zip
+  function-call-graph-0.1.2.zip
+openidea/
+  koin-dependency-navigation-openidea-1.0.4.oiplugin
+  navigation-flow-diagram-openidea-0.1.2.oiplugin
+  function-call-graph-openidea-0.1.2.oiplugin
+```
+
+Имя архива и GitHub Release берётся из `GITHUB_REPOSITORY`, версия — из `bundleVersion`
+в корневом `gradle.properties`. Версии отдельных плагинов независимы.
+Этот же ZIP сохраняется в Actions без дополнительной ZIP-обёртки и публикуется в
+GitHub Release **IDEAPlugins 1.1.0** с тегом `IDEAPlugins-v1.1.0`.
+Для установки распакуйте общий архив и выберите пакеты из папки своей IDE.
+
+Локальная сборка такого же архива:
 
 ```bash
+./build-plugins.sh
+./build-openidea-plugins.sh
 GITHUB_REPOSITORY=InsanusMokrassar/IDEAPlugins python3 .github/scripts/package_plugins.py
 ```
 
-Результат: `build/distributions/IDEAPlugins-1.0.0.zip`. В `local.dists` остаются только
-три отдельных ZIP. Упаковка проверяет состав по plugin ID, сохраняет исходные ZIP без изменений
-и использует фиксированные метаданные, чтобы повторная упаковка давала тот же SHA-256.
+Результат: `build/distributions/IDEAPlugins-1.1.0.zip`. Исходные платформенные пакеты остаются
+в `local.dists/` и `local.openidea/`. Упаковка требует ровно три ожидаемых plugin ID для каждой
+IDE, сохраняет байты пакетов без изменений и фиксирует метаданные ZIP для воспроизводимого SHA-256.
+Если одна сборка не удалась или набор пакетов неполон, общий архив не публикуется.
 
-Теги и опубликованные ZIP не заменяются. Повторный запуск того же коммита проверяет SHA-256
-существующего архива; иной коммит или содержимое требуют новой `bundleVersion` перед публикацией.
-Прежние теги и релизы Koin с именами `v…` остаются без изменений.
-Незавершённый draft можно завершить только при совпадающем теге и отсутствии конфликта assets.
-Публикации выполняются последовательно; устаревший коммит не публикуется поверх нового `main`.
+Теги и опубликованные ZIP не заменяются. Новый состав общего архива получил `bundleVersion=1.1.0`;
+выпущенный `IDEAPlugins-v1.0.0` и прежние релизы Koin `v…` сохраняются.
+Повторный запуск того же коммита проверяет SHA-256 существующего архива; другой коммит или
+содержимое требуют новой `bundleVersion`. Незавершённый draft можно завершить только при
+совпадающем теге и отсутствии конфликта assets. Публикации выполняются последовательно;
+устаревший коммит не публикуется поверх нового `main`.
 
 Проверки публикации без сети:
 

@@ -15,10 +15,19 @@ concurrency:
   queue: max
 
 jobs:
-  package:
+  intellij:
     if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/intellij.yml
+
+  openidea:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/openidea.yml
+
+  bundle:
+    # Both builds belong to this run and commit. Failed/skipped builds prevent publication.
+    needs: [intellij, openidea]
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 15
     permissions:
       contents: write
     defaults:
@@ -30,32 +39,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Java 17 and 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: |
-            17
-            25
-          cache: gradle
-
       - name: Check bundle packaging and publication safeguards
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
-      - name: Test, verify and build all plugin ZIPs
-        run: >-
-          ./build-plugins.sh --no-daemon --max-workers=2
-          '-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8'
-          check
+      - name: Download the IntelliJ packages from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: idea-plugins-intellij
+          path: local.dists
 
-      - name: Package all three plugins into one repository-named ZIP
+      - name: Download the OpenIDEA packages from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: idea-plugins-openidea
+          path: local.openidea
+
+      - name: Package both IDE distributions into one repository-named ZIP
         id: package
         run: python3 .github/scripts/package_plugins.py
 
-      - name: Keep the bundle ZIP as a workflow artifact
+      - name: Keep the combined ZIP as a workflow artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          # overwrite uses this name even when archive: false derives it from the file.
+          # archive: false keeps the combined ZIP directly downloadable without another ZIP wrapper.
           name: ${{ steps.package.outputs.name }}
           path: ${{ steps.package.outputs.zip }}
           archive: false
@@ -64,7 +70,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish the bundle version once
+      - name: Publish the combined bundle version once
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUNDLE_VERSION: ${{ steps.package.outputs.version }}
@@ -74,15 +80,3 @@ jobs:
           set -euo pipefail
           git check-ref-format "refs/tags/$RELEASE_TAG"
           python3 .github/scripts/publish_release.py
-
-      - name: Upload verification reports on failure
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: verification-reports-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            **/build/reports/tests/test/
-            **/build/test-results/test/*.xml
-            **/build/reports/pluginVerifier/
-          if-no-files-found: ignore
-          retention-days: 7

@@ -1,0 +1,50 @@
+id = "dev.inmo.openidea.koin.dependency.navigation"
+name = "Koin Dependency Navigation"
+version = "1.0.4"
+description = "Navigate between semantically resolved Koin definitions and lookups, including qualifiers, bindings and source wrappers. Analyzer included; requires Java 17+."
+authors = ["InsanusMokrassar"]
+homepage = "https://github.com/InsanusMokrassar/IDEAPlugins"
+categories = ["frameworks", "tools"]
+engines.openidea = "^1.6"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:koin", "on-command:*", "on-language:kotlin"]
+
+[capabilities]
+required = ["project.read", "editor.read", "process:java", "events", "clipboard"]
+
+[[contributes.commands]]
+id = "show"
+title = "Show Koin Dependencies"
+category = "Koin Dependency Navigation"
+
+[[contributes.commands]]
+id = "navigate"
+title = "Navigate Koin Dependency"
+category = "Koin Dependency Navigation"
+
+[[contributes.commands]]
+id = "refresh"
+title = "Refresh Koin Dependencies"
+category = "Koin Dependency Navigation"
+
+[[contributes.menus]]
+menu = "tools"
+command = "show"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "navigate"
+
+[[contributes.views]]
+id = "koin"
+title = "Koin Dependencies"
+location = "bottom"
+web = "web/index.html"
+
+[[contributes.providers]]
+kinds = ["gutter-actions"]
+languages = ["kotlin"]
+
+[contributes.settings]
+title = "Koin Dependency Navigation"
+schema = "settings.schema.json"

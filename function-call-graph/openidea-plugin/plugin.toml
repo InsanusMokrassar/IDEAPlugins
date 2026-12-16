@@ -1,0 +1,36 @@
+id = "dev.inmo.openidea.function.call.graph"
+name = "Function Call Graph"
+version = "0.1.2"
+description = "Explore resolved Java and Kotlin callers, callees and callable references. Includes its semantic analyzer; requires Java 17+."
+authors = ["InsanusMokrassar"]
+homepage = "https://github.com/InsanusMokrassar/IDEAPlugins"
+categories = ["tools"]
+engines.openidea = "^1.6"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:calls", "on-command:*"]
+
+[capabilities]
+required = ["project.read", "editor.read", "process:java", "events", "clipboard"]
+
+[[contributes.commands]]
+id = "show"
+title = "Show Function Call Graph"
+category = "Function Call Graph"
+
+[[contributes.menus]]
+menu = "tools"
+command = "show"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "show"
+
+[[contributes.views]]
+id = "calls"
+title = "Function Call Graph"
+location = "bottom"
+web = "web/index.html"
+
+[contributes.settings]
+title = "Function Call Graph"
+schema = "settings.schema.json"

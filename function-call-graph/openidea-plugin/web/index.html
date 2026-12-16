@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Function Call Graph</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="heading"><h1>Function call graph</h1><p id="project" class="muted">Waiting for project</p></div>
+    <div class="actions">
+      <label for="depth">Depth <select id="depth" aria-label="Caller and callee depth"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <button id="caret" class="primary" type="button">At caret</button>
+      <button id="refresh" type="button">Refresh</button>
+      <button id="setup" type="button">Project setup</button>
+    </div>
+  </header>
+  <div id="status" class="status" role="status" aria-live="polite" data-state="idle">
+    <strong id="status-title">Choose a function</strong><span id="status-message">Place the caret on a Java or Kotlin function, then choose At caret.</span>
+  </div>
+  <p class="hint">Arrows follow statically resolved calls. Dotted arrows are callable references. Save changes before refreshing.</p>
+  <section id="setup-panel" class="setup-panel" aria-label="Project setup instructions" hidden>
+    <p id="setup-message"></p><p id="setup-shell" class="muted"></p>
+    <pre id="setup-command" tabindex="0"></pre><button id="copy-setup" type="button">Copy command</button>
+  </section>
+  <main>
+    <section aria-label="Caller and callee graph">
+      <div class="diagram-toolbar">
+        <span id="counts" class="muted">No graph yet</span>
+        <div class="zoom-controls" role="group" aria-label="Graph zoom">
+          <button id="zoom-out" aria-label="Zoom out" type="button">−</button><span id="zoom-label">100%</span>
+          <button id="zoom-in" aria-label="Zoom in" type="button">+</button><button id="fit" type="button">Fit</button>
+        </div>
+      </div>
+      <div id="viewport" class="viewport" tabindex="0" aria-label="Scrollable function call graph">
+        <p id="empty" class="empty">Choose a function to see its callers and callees.</p>
+        <svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Functions and directed call edges" hidden></svg>
+      </div>
+      <p class="hint">Select a function or arrow to inspect every call site. Drag the background to pan. Ctrl/⌘ + scroll zooms.</p>
+    </section>
+    <div class="details-grid">
+      <section class="details" aria-labelledby="selection-heading">
+        <h2 id="selection-heading">Selected function</h2><div id="selection"><p class="muted">Select a function in the graph.</p></div>
+      </section>
+      <section class="details" aria-labelledby="sites-heading">
+        <h2 id="sites-heading">Call sites</h2><div id="sites"><p class="muted">Select a function or arrow.</p></div>
+      </section>
+    </div>
+    <section class="diagnostics" aria-labelledby="diagnostics-heading">
+      <h2 id="diagnostics-heading">Diagnostics</h2><p id="limits" class="muted"></p><div id="diagnostics"></div>
+    </section>
+  </main>
+  <p id="notice" class="notice" role="status" aria-live="polite"></p>
+</body>
+</html>

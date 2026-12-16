@@ -4,6 +4,7 @@
 .intellijPlatform/
 build/
 out/
+target/
 
 # Local IDE and code-index settings
 .idea/

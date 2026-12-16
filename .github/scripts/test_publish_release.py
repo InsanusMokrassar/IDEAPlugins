@@ -135,7 +135,9 @@ class PublishReleaseTest(unittest.TestCase):
         with patch.dict(os.environ, {"PLUGIN_VERSION": "99.0.0"}):
             publish_release.main()
         self.assertEqual("IDEAPlugins 1.0.0", self.github.release["name"])
-        self.assertIn("Extract the three plugin ZIPs", self.github.release["body"])
+        self.assertIn("three ZIPs from intellij/", self.github.release["body"])
+        self.assertIn("three .oiplugin packages from openidea/", self.github.release["body"])
+        self.assertIn("Project setup", self.github.release["body"])
 
     def test_release_name_follows_repository_rename(self):
         archive = self.archive.with_name("RenamedPlugins-1.0.0.zip")

@@ -2,6 +2,8 @@
 
 Плагин для IntelliJ IDEA **2026.3 (ветка 263, build 263.7307.200)** с Kotlin K2. Добавляет переходы между регистрациями Koin и местами получения зависимостей, включая обёртки над DI-вызовами в исходниках проекта.
 
+Для **OpenIDEA 0.1.43+** доступен [отдельный плагин со встроенным анализатором](openidea-plugin/README.md).
+
 ## Установка и работа
 
 1. Скачайте общий архив из [GitHub Releases](https://github.com/InsanusMokrassar/IDEAPlugins/releases/latest) и извлеките из него `koin-dependency-navigation-1.0.4.zip` или соберите этот ZIP командой ниже.

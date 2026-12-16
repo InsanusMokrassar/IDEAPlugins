@@ -31,13 +31,28 @@ val collectPluginZips = tasks.register<Sync>("collectPluginZips") {
 
 tasks.assemble { dependsOn(collectPluginZips) }
 
+tasks.register<Sync>("collectOpenIdeaPlugins") {
+    group = "build"
+    description = "Build all three self-contained OpenIDEA packages in local.openidea."
+    into(layout.projectDirectory.dir("local.openidea"))
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    preserve { exclude("*.oiplugin") }
+    for (plugin in listOf("navigation-flow-diagram", "koin-dependency-navigation", "function-call-graph")) {
+        val adapter = project(":$plugin:openidea-plugin")
+        dependsOn("${adapter.path}:buildPlugin")
+        from(providers.provider { adapter.tasks.named<Zip>("buildPlugin").get().archiveFile.get() })
+    }
+}
+
 subprojects {
     repositories { mavenCentral() }
 
     pluginManager.withPlugin("java") {
         dependencies { add("testImplementation", junit) }
         val moduleCheck = tasks.named("check")
-        rootProject.tasks.named("check") { dependsOn(moduleCheck) }
+        if (!path.startsWith(":openidea:")) {
+            rootProject.tasks.named("check") { dependsOn(moduleCheck) }
+        }
     }
 
     pluginManager.withPlugin("org.jetbrains.intellij.platform") {

@@ -1,0 +1,24 @@
+[package]
+name = "function-call-graph-openidea"
+version = "0.1.2"
+edition = "2024"
+publish = false
+build = "../../openidea/build.rs"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+openidea-plugin = { git = "https://github.com/l0ng-ai/openidea", tag = "v0.1.43" }
+openidea-runtime = { package = "idea-plugins-openidea-runtime", path = "../../openidea/runtime" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"

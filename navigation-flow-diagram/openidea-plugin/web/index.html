@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Navigation Flow Diagram</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="heading">
+        <h1>Navigation flow</h1>
+        <p id="project" class="muted">Waiting for project</p>
+      </div>
+      <div class="actions">
+        <button id="refresh" type="button" class="primary">Refresh</button>
+        <button id="copy" type="button" disabled>Copy Mermaid</button>
+        <button id="export" type="button" disabled>Export Mermaid</button>
+      </div>
+    </header>
+
+    <div id="status" class="status" role="status" aria-live="polite" data-state="idle">
+      <strong id="status-title">Waiting for analyzer</strong>
+      <span id="status-message">Save your files and Refresh. The analyzer is included; allow Java 17+ in plugin permissions.</span>
+    </div>
+    <p class="snapshot-help">This diagram reads saved files. Save changes, then Refresh. Source links pause while the snapshot is stale or loading.</p>
+
+    <main>
+      <section class="diagram-section" aria-label="Navigation diagram">
+        <div class="diagram-toolbar">
+          <label class="filter-label" for="filter">Find screen
+            <input id="filter" type="search" placeholder="Configuration, view or source path" autocomplete="off" spellcheck="false">
+          </label>
+          <button id="clear-filter" type="button" hidden>Clear</button>
+          <div class="zoom-controls" role="group" aria-label="Diagram zoom">
+            <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+            <span id="zoom-label" aria-live="polite">100%</span>
+            <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+            <button id="fit" type="button">Fit</button>
+          </div>
+        </div>
+        <div class="diagram-caption">
+          <span id="counts">No snapshot yet</span>
+          <span class="legend"><span class="legend-line"></span> Navigation <span class="legend-line dashed"></span> Containment</span>
+        </div>
+        <div id="viewport" class="viewport" tabindex="0" aria-label="Scrollable navigation graph">
+          <p id="empty" class="empty">Save your project files and Refresh to build the diagram.</p>
+          <svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Navigation screens and directional transitions" hidden></svg>
+        </div>
+        <p class="diagram-help">Select a screen for its sources. Click an arrow to open its call. Scroll or drag the background to pan; Ctrl/⌘ + scroll to zoom. Filters retain immediate neighbors.</p>
+      </section>
+
+      <div class="details-grid">
+        <section class="source-section" aria-labelledby="source-heading">
+          <h2 id="source-heading">Screen sources</h2>
+          <div id="sources"><p class="muted">Select a screen in the diagram.</p></div>
+        </section>
+        <section class="operations-section" aria-labelledby="operations-heading">
+          <h2 id="operations-heading">Transitions <span id="transition-count" class="count"></span></h2>
+          <div id="transitions"><p class="muted">No snapshot yet.</p></div>
+          <h2>Back &amp; unresolved <span id="unresolved-count" class="count"></span></h2>
+          <p class="muted section-note">Runtime back destinations and unknown endpoints are listed here without invented arrows.</p>
+          <div id="unresolved"><p class="muted">No snapshot yet.</p></div>
+        </section>
+      </div>
+      <section class="diagnostics-section" aria-labelledby="diagnostics-heading">
+        <h2 id="diagnostics-heading">Analyzer diagnostics <span id="diagnostic-count" class="count"></span></h2>
+        <div id="diagnostics"><p class="muted">No snapshot yet.</p></div>
+      </section>
+    </main>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+import java.security.MessageDigest
+
+// Each adapter supplies its Rust artifact and analyzer project; installation is self-contained.
+def analyzer = project(project.ext.analyzerProject)
+evaluationDependsOn(analyzer.path)
+def runtimeBundle = analyzer.tasks.named('bundleRuntime', Zip)
+def bootstrap = project(':openidea:bootstrap')
+evaluationDependsOn(bootstrap.path)
+def bootstrapClass = bootstrap.layout.buildDirectory.file('classes/java/main/OpenIdeaAnalyzerBootstrap.class')
+def cargoTarget = layout.projectDirectory.dir('target')
+def wasm = cargoTarget.file("wasm32-wasip2/release/${project.ext.rustArtifact}.wasm")
+
+def compilePlugin = tasks.register('compilePlugin', Exec) {
+    group = 'build'
+    description = 'Compile the OpenIDEA adapter with its embedded JVM analyzer.'
+    dependsOn runtimeBundle, bootstrap.tasks.named('compileJava')
+    workingDir layout.projectDirectory
+    environment 'CARGO_TARGET_DIR', cargoTarget.asFile.absolutePath
+    commandLine 'cargo', 'build', '--locked', '--release', '--target', 'wasm32-wasip2'
+    inputs.files(fileTree(projectDir) { include 'Cargo.toml', 'Cargo.lock', 'src/**' })
+    inputs.files(fileTree(rootProject.file('openidea/runtime')) { include 'Cargo.toml', 'src/**' })
+    inputs.file rootProject.file('openidea/build.rs')
+    inputs.file rootProject.file('openidea/gradle/export-model.gradle')
+    inputs.file runtimeBundle.flatMap { it.archiveFile }
+    inputs.file bootstrapClass
+    outputs.file wasm
+    doFirst {
+        def bundle = runtimeBundle.get().archiveFile.get().asFile
+        def digest = MessageDigest.getInstance('SHA-256')
+        bundle.withInputStream { stream ->
+            byte[] buffer = new byte[1024 * 1024]
+            int count
+            while ((count = stream.read(buffer)) != -1) digest.update(buffer, 0, count)
+        }
+        environment 'OPENIDEA_ANALYZER_ARCHIVE', bundle.absolutePath
+        environment 'OPENIDEA_ANALYZER_SHA256', digest.digest().encodeHex().toString()
+        environment 'OPENIDEA_BOOTSTRAP_CLASS', bootstrapClass.get().asFile.absolutePath
+    }
+}
+
+def pluginDirectory = layout.buildDirectory.dir('plugin')
+def assemblePlugin = tasks.register('assemblePlugin', Sync) {
+    dependsOn compilePlugin
+    into pluginDirectory
+    from 'plugin.toml', 'settings.schema.json'
+    from('web') {
+        into 'web'
+        exclude '**/*.test.*', '**/*.spec.*', '**/test/**', '**/tests/**', '**/node_modules/**'
+    }
+    from(wasm) { into 'dist'; rename { 'plugin.wasm' } }
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+
+def buildPlugin = tasks.register('buildPlugin', Zip) {
+    group = 'build'
+    description = 'Build an installable OpenIDEA package containing its analyzer.'
+    dependsOn assemblePlugin
+    from pluginDirectory
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    archiveFileName = "${project.parent.name}-openidea-${project.version}.oiplugin"
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+
+// Keep the original navigation build task as a compatibility alias.
+tasks.register('bundleOpenIdea') {
+    group = 'build'
+    description = 'Build the self-contained .oiplugin package.'
+    dependsOn buildPlugin
+}
+// OpenIDEA packaging remains opt-in; the IntelliJ distribution still contains three ZIPs.

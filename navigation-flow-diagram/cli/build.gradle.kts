@@ -22,3 +22,5 @@ application {
     mainClass = "dev.inmo.idea.navigation.flow.diagram.cli.MainKt"
     applicationName = "navigation-flow-diagram"
 }
+
+apply(from = rootProject.file("openidea/runtime-bundle.gradle"))

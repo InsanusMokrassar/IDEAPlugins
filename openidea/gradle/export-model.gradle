@@ -1,0 +1,168 @@
+import groovy.json.JsonOutput
+import org.gradle.api.GradleException
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.tasks.SourceSetContainer
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.AtomicMoveNotSupportedException
+import java.security.MessageDigest
+
+// Invoke explicitly: ./gradlew --init-script /path/export-model.gradle exportOpenIdeaAnalysis
+// Resolves configured compile classpaths; never schedules compilation or source generation.
+// KMP exports one JVM target's compilation scopes (common + platform sources), not Native/JS.
+def optional = { object, String name ->
+    if (object == null) return null
+    try { object."$name" } catch (MissingPropertyException ignored) { null }
+}
+def isTest = { String name -> name == 'test' || name == 'tests' || name == 'testFixtures' || name.endsWith('Test') }
+def hashText = { File file ->
+    def text = file.getText('UTF-8').replace('\r\n', '\n').replace('\r', '\n')
+    if (text.startsWith('\uFEFF')) text = text.substring(1)
+    MessageDigest.getInstance('SHA-256').digest(text.getBytes('UTF-8')).encodeHex().toString()
+}
+
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    if (root.tasks.findByName('exportOpenIdeaAnalysis') != null) {
+        throw new GradleException('exportOpenIdeaAnalysis already exists; remove the duplicate init script or conflicting task.')
+    }
+    root.tasks.register('exportOpenIdeaAnalysis') {
+        group = 'verification'
+        description = 'Export JVM source scopes and resolved dependency classpaths for OpenIDEA analysis.'
+        notCompatibleWithConfigurationCache('Exports the configured multi-project source and dependency model.')
+        doLast {
+            def rootPath = root.rootDir.canonicalFile.toPath()
+            def canonical = { File file -> file.canonicalFile.toPath() }
+            def display = { File file ->
+                def path = canonical(file)
+                def value = (path.startsWith(rootPath) ? rootPath.relativize(path) : path).toString().replace('\\', '/')
+                value.isEmpty() ? '.' : value
+            }
+            def sourcePath = { File file ->
+                if (!canonical(file).startsWith(rootPath)) {
+                    throw new GradleException("Configured source root is outside this project: ${file}")
+                }
+                display(file)
+            }
+            def projects = root.allprojects.sort { it.path }
+            def descriptors = []
+            def defaults = [:]
+            def appendArchive = { outputs, project, taskName ->
+                def archive = taskName == null ? null : project.tasks.findByName(taskName.toString())
+                if (archive instanceof AbstractArchiveTask) outputs.add(archive.archiveFile.get().asFile)
+            }
+            projects.each { project ->
+                if (project.plugins.hasPlugin('org.jetbrains.kotlin.multiplatform')) {
+                    def kotlin = project.extensions.getByName('kotlin')
+                    def targets = kotlin.targets.findAll { it.platformType.toString() == 'jvm' }
+                    if (targets.isEmpty()) {
+                        throw new GradleException("${project.path}: no JVM target; this exporter does not analyze Native or JS targets.")
+                    }
+                    def selection = root.findProperty('openidea.jvmTarget')?.toString()
+                    def target = targets.size() == 1 ? targets.first() : targets.find { it.name == selection }
+                    if (target == null) {
+                        throw new GradleException("${project.path}: choose one JVM target with -Popenidea.jvmTarget=<name> (${targets*.name.join(', ')}).")
+                    }
+                    target.compilations.each { compilation ->
+                        def roots = new LinkedHashSet<File>()
+                        compilation.allKotlinSourceSets.each { roots.addAll(it.kotlin.srcDirs) }
+                        def javaSources = optional(compilation, 'javaSourceSet')
+                        if (javaSources != null) roots.addAll(javaSources.allJava.srcDirs)
+                        def outputs = new LinkedHashSet<File>(compilation.output.classesDirs.files)
+                        def resources = optional(compilation.output, 'resourcesDir')
+                        if (resources != null) outputs.add(project.file(resources))
+                        if (compilation.name == 'main') appendArchive(outputs, project, optional(target, 'artifactsTaskName'))
+                        def name = "${project.path == ':' ? '' : project.path}:${target.name}:${compilation.name}".toString()
+                        descriptors.add([name: name, project: project, roots: roots, outputs: outputs,
+                            files: compilation.compileDependencyFiles,
+                            configuration: project.configurations.getByName(compilation.compileDependencyConfigurationName),
+                            test: isTest(compilation.name)])
+                        if (compilation.name == 'main') defaults[project.path] = name
+                    }
+                } else {
+                    def sourceSets = project.extensions.findByType(SourceSetContainer)
+                    if (sourceSets == null) return
+                    sourceSets.each { sourceSet ->
+                        def roots = new LinkedHashSet<File>(sourceSet.allJava.srcDirs)
+                        def kotlinSources = sourceSet.extensions.findByName('kotlin')
+                        if (kotlinSources != null) roots.addAll(kotlinSources.srcDirs)
+                        def outputs = new LinkedHashSet<File>(sourceSet.output.classesDirs.files)
+                        if (sourceSet.output.resourcesDir != null) outputs.add(sourceSet.output.resourcesDir)
+                        appendArchive(outputs, project, sourceSet.jarTaskName)
+                        def name = "${project.path == ':' ? '' : project.path}:${sourceSet.name}".toString()
+                        descriptors.add([name: name, project: project, roots: roots, outputs: outputs,
+                            files: sourceSet.compileClasspath,
+                            configuration: project.configurations.getByName(sourceSet.compileClasspathConfigurationName),
+                            test: isTest(sourceSet.name)])
+                        if (sourceSet.name == 'main') defaults[project.path] = name
+                    }
+                }
+            }
+            if (descriptors.isEmpty()) throw new GradleException('No Java, Kotlin JVM, or selected Kotlin JVM target source modules were found.')
+            def outputOwners = [:]
+            descriptors.each { descriptor -> descriptor.outputs.each { outputOwners[canonical(it)] = descriptor.name } }
+            def modules = descriptors.collect { descriptor ->
+                def dependencies = new LinkedHashSet<String>()
+                def libraries = new LinkedHashSet<String>()
+                try {
+                    def projectArtifacts = [:]
+                    descriptor.configuration.incoming.artifacts.artifacts.each { artifact ->
+                        def component = artifact.id.componentIdentifier
+                        if (component instanceof ProjectComponentIdentifier) {
+                            if (component.build.buildPath != ':' || !defaults.containsKey(component.projectPath)) {
+                                throw new GradleException("Project dependency ${component.displayName} has no exported JVM source module (included builds and non-JVM projects require a separate explicit model).")
+                            }
+                            projectArtifacts[canonical(artifact.file)] = defaults[component.projectPath]
+                        }
+                    }
+                    // FileCollection iteration keeps Gradle's resolved classpath order. Never sort jars.
+                    descriptor.files.files.each { file ->
+                        def path = canonical(file)
+                        def owner = outputOwners[path] ?: projectArtifacts[path]
+                        if (owner != null) {
+                            if (owner != descriptor.name) dependencies.add(owner)
+                        } else {
+                            if (!file.exists()) throw new GradleException("Classpath entry does not exist: ${file}. Generate this dependency explicitly before exporting.")
+                            if (!file.isDirectory() && !file.name.toLowerCase(Locale.ROOT).endsWith('.jar')) {
+                                throw new GradleException("Unsupported JVM classpath entry: ${file}")
+                            }
+                            libraries.add(display(file))
+                        }
+                    }
+                } catch (Exception failure) {
+                    throw new GradleException("Cannot resolve ${descriptor.name} compile classpath; model was not written. ${failure.message}", failure)
+                }
+                [name: descriptor.name, sourceRoots: descriptor.roots.collect(sourcePath).unique(),
+                    classpath: libraries.toList(), dependencies: dependencies.toList(), test: descriptor.test]
+            }
+            def inputs = new LinkedHashSet<File>()
+            ['settings.gradle', 'settings.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml'].each { inputs.add(root.file(it)) }
+            projects.each { project ->
+                inputs.add(project.buildFile)
+                inputs.add(project.file('gradle.properties'))
+                inputs.add(project.file('gradle/libs.versions.toml'))
+            }
+            def buildInputs = new TreeMap<String, String>()
+            inputs.findAll { it.isFile() }.each { file ->
+                if (!canonical(file).startsWith(rootPath)) throw new GradleException("Build input is outside this project: ${file}")
+                buildInputs[display(file)] = hashText(file)
+            }
+            def outputName = root.findProperty('openidea.modelOutput')?.toString() ?: '.openidea/analysis.json'
+            def relative = java.nio.file.Path.of(outputName)
+            def output = rootPath.resolve(relative).normalize()
+            if (relative.isAbsolute() || !output.startsWith(rootPath)) throw new GradleException('openidea.modelOutput must be project-relative.')
+            def existing = output.parent
+            while (!Files.exists(existing)) existing = existing.parent
+            if (!existing.toRealPath().startsWith(rootPath)) throw new GradleException('Model output follows a link outside the project.')
+            Files.createDirectories(output.parent)
+            def temporary = Files.createTempFile(output.parent, 'openidea-model-', '.json')
+            try {
+                Files.writeString(temporary, JsonOutput.prettyPrint(JsonOutput.toJson([formatVersion: 1, modules: modules, buildInputs: buildInputs])) + '\n')
+                try { Files.move(temporary, output, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING) }
+                catch (AtomicMoveNotSupportedException ignored) { Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING) }
+            } finally { Files.deleteIfExists(temporary) }
+            logger.lifecycle("Exported ${modules.size()} JVM source modules to ${output}")
+        }
+    }
+}
