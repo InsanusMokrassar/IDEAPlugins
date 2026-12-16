@@ -80,10 +80,10 @@ struct Request {
 pub fn fingerprint(text: &str) -> String {
     // Editors and PSI omit the file BOM; a closed-file host read can still include it.
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    format!(
-        "{:x}",
-        Sha256::digest(text.replace("\r\n", "\n").replace('\r', "\n").as_bytes())
-    )
+    Sha256::digest(text.replace("\r\n", "\n").replace('\r', "\n").as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 pub fn setting<T: serde::de::DeserializeOwned>(key: &str) -> Option<T> {

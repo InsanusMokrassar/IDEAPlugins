@@ -1,6 +1,6 @@
 # Плагины для OpenIDEA
 
-Все три плагина собираются отдельно для **OpenIDEA 0.1.43, Plugin API 1.6**.
+Все три плагина собираются отдельно для **OpenIDEA 0.1.60+, Plugin API 1.23**.
 Каждый `.oiplugin` содержит свой JVM-анализатор и библиотеки. Указывать путь к анализатору,
 скачивать CLI или распаковывать его вручную не требуется. IntelliJ IDEA для работы не нужна.
 
@@ -89,7 +89,10 @@ Navigation Flow Diagram использует свой синтаксически
 ## Сборка и проверки
 
 Нужны JDK 25 для общей Gradle-конфигурации, JDK 17 для JVM-анализаторов,
-Rust с `wasm32-wasip2`, Node.js и Python 3 для проверок. Rust SDK закреплён на теге `v0.1.43`.
+Rust с `wasm32-wasip2`, Node.js и Python 3 для проверок. Rust SDK закреплён на теге `v0.1.60`.
+Собранные компоненты используют Plugin API 1.23 и требуют OpenIDEA 0.1.60 или новее;
+манифесты указывают `engines.openidea = "^1.23"`. Пакеты для прежнего API 1.6
+нужно собирать с прежней версией SDK.
 
 ```bash
 rustup target add wasm32-wasip2
@@ -127,5 +130,5 @@ Workflow **Build OpenIDEA plugins** собирает и проверяет тр�
 объединяет оба результата в один ZIP с папками `intellij/` и `openidea/` для GitHub Release.
 Отдельный запуск OpenIDEA workflow релиз не публикует.
 
-Официальные источники: [OpenIDEA v0.1.43](https://github.com/l0ng-ai/openidea/releases/tag/v0.1.43),
-[Plugin SDK](https://github.com/l0ng-ai/openidea/tree/v0.1.43/sdk/rust/openidea-plugin).
+Официальные источники: [OpenIDEA v0.1.60](https://github.com/l0ng-ai/openidea/releases/tag/v0.1.60),
+[Plugin SDK](https://github.com/l0ng-ai/openidea/tree/v0.1.60/sdk/rust/openidea-plugin).

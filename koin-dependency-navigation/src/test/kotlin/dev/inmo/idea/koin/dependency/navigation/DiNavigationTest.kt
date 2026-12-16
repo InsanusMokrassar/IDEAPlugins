@@ -19,7 +19,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.system.measureNanoTime
 
-/** Real K2 resolution against Koin 4.2.2 and MicroUtils 0.30.1 binaries, not API-shaped stubs. */
+/** Exercises K2 resolution with published Koin and MicroUtils libraries. */
 class DiNavigationTest : LightJavaCodeInsightFixtureTestCase() {
     override fun setUp() {
         super.setUp()

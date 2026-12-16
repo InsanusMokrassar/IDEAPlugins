@@ -5,7 +5,12 @@ plugins {
 
 version = "0.1.0"
 kotlin { jvmToolchain(17) }
-repositories { google() }
+repositories {
+    exclusiveContent {
+        forRepository { google() }
+        filter { includeGroupAndSubgroups("com.android.tools") }
+    }
+}
 
 dependencies {
     implementation(libs.standalone.uast)

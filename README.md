@@ -1,6 +1,6 @@
 # IDEAPlugins
 
-Три плагина для **IntelliJ IDEA 2026.3 (263.7307.200)** в одном Gradle-проекте.
+Три плагина для **IntelliJ IDEA 2026.3.1 (263.8311.190)** в одном Gradle-проекте.
 У каждого плагина свой идентификатор, версия и установочный ZIP.
 
 Общая Gradle group — `dev.inmo`. Пакеты кода и идентификаторы используют префикс `dev.inmo.idea`:
@@ -13,7 +13,7 @@
 | [`navigation-flow-diagram`](navigation-flow-diagram/README.md) | Переходы и диаграмма `dev.inmo.navigation`; также самостоятельный CLI | `navigation-flow-diagram-0.1.2.zip` |
 | [`function-call-graph`](function-call-graph/README.md) | Диаграмма вызовов Kotlin/JVM и Java | `function-call-graph-0.1.2.zip` |
 
-Для **OpenIDEA 0.1.43+** есть отдельные версии всех трёх плагинов.
+Для **OpenIDEA 0.1.60+** есть отдельные версии всех трёх плагинов.
 Сборка — `./build-openidea-plugins.sh`, результат — три `.oiplugin` в `local.openidea/`.
 Анализаторы и библиотеки включены в пакеты; путь к CLI указывать не нужно. Нужна Java 17+.
 Koin и Function Call Graph используют экспортированную модель source sets и зависимостей проекта.
@@ -33,7 +33,7 @@ Koin и Function Call Graph используют экспортированну�
 Архив CLI и ZIP от прежних сборок в выборку не попадают: используются выходы задач `buildPlugin`.
 Старые ZIP в `local.dists` удаляются только после успешной сборки всех трёх; прочие файлы сохраняются.
 
-По умолчанию Gradle загружает IDEA 2026.3. Для установленной IDE:
+По умолчанию Gradle загружает IDEA 2026.3.1. Для установленной IDE:
 
 ```bash
 IDEA_PATH=/path/to/intellij-idea
@@ -105,7 +105,7 @@ JDK 17; Kotlin compiler остаётся `compileOnly` для анализато
 14 дней, отчёты неудачных проверок — 7 дней. Сборки и упаковка относятся к одному коммиту;
 артефакты других запусков не подмешиваются.
 
-Общий архив `IDEAPlugins-1.1.0.zip` содержит:
+Общий архив `IDEAPlugins-1.1.1.zip` содержит:
 
 ```text
 intellij/
@@ -121,7 +121,7 @@ openidea/
 Имя архива и GitHub Release берётся из `GITHUB_REPOSITORY`, версия — из `bundleVersion`
 в корневом `gradle.properties`. Версии отдельных плагинов независимы.
 Этот же ZIP сохраняется в Actions без дополнительной ZIP-обёртки и публикуется в
-GitHub Release **IDEAPlugins 1.1.0** с тегом `IDEAPlugins-v1.1.0`.
+GitHub Release **IDEAPlugins 1.1.1** с тегом `IDEAPlugins-v1.1.1`.
 Для установки распакуйте общий архив и выберите пакеты из папки своей IDE.
 
 Локальная сборка такого же архива:
@@ -132,13 +132,12 @@ GitHub Release **IDEAPlugins 1.1.0** с тегом `IDEAPlugins-v1.1.0`.
 GITHUB_REPOSITORY=InsanusMokrassar/IDEAPlugins python3 .github/scripts/package_plugins.py
 ```
 
-Результат: `build/distributions/IDEAPlugins-1.1.0.zip`. Исходные платформенные пакеты остаются
+Результат: `build/distributions/IDEAPlugins-1.1.1.zip`. Исходные платформенные пакеты остаются
 в `local.dists/` и `local.openidea/`. Упаковка требует ровно три ожидаемых plugin ID для каждой
 IDE, сохраняет байты пакетов без изменений и фиксирует метаданные ZIP для воспроизводимого SHA-256.
 Если одна сборка не удалась или набор пакетов неполон, общий архив не публикуется.
 
-Теги и опубликованные ZIP не заменяются. Новый состав общего архива получил `bundleVersion=1.1.0`;
-выпущенный `IDEAPlugins-v1.0.0` и прежние релизы Koin `v…` сохраняются.
+Теги и опубликованные ZIP не заменяются. Обновление SDK получило `bundleVersion=1.1.1`.
 Повторный запуск того же коммита проверяет SHA-256 существующего архива; другой коммит или
 содержимое требуют новой `bundleVersion`. Незавершённый draft можно завершить только при
 совпадающем теге и отсутствии конфликта assets. Публикации выполняются последовательно;

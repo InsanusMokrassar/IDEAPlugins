@@ -65,15 +65,17 @@ jobs:
         run: python3 openidea/tests/bundle-smoke.py
 
       - name: Verify Gradle project model export
+        env:
+          OPENIDEA_EXPORT_TEST_ONLINE: 'true'
         run: python3 -m unittest discover -s openidea/gradle -p '*_test.py' -v
 
       - name: Exercise the bundled Wasm memory layout
         run: node openidea/tests/verify-wasm.mjs */openidea-plugin/build/plugin/dist/plugin.wasm
 
-      - name: Validate with the OpenIDEA 0.1.43 plugin tool
+      - name: Validate with the OpenIDEA 0.1.60 plugin tool
         run: |
           curl --fail --location --retry 3 \
-            https://github.com/l0ng-ai/openidea/releases/download/v0.1.43/openidea-plugin-linux-x86_64.gz \
+            https://github.com/l0ng-ai/openidea/releases/download/v0.1.60/openidea-plugin-linux-x86_64.gz \
             --output "$RUNNER_TEMP/openidea-plugin.gz"
           gzip --decompress "$RUNNER_TEMP/openidea-plugin.gz"
           chmod +x "$RUNNER_TEMP/openidea-plugin"

@@ -3,7 +3,7 @@
 Версия **0.1.2**, идентификатор `dev.inmo.openidea.navigation.flow.diagram`.
 Использует тот же Kotlin PSI-анализатор, что и IntelliJ-плагин и standalone CLI.
 
-Установите `navigation-flow-diagram-openidea-0.1.2.oiplugin` в OpenIDEA 0.1.43+
+Установите `navigation-flow-diagram-openidea-0.1.2.oiplugin` в OpenIDEA 0.1.60+
 и разрешите Java 17+. **Анализатор уже внутри пакета**: поле Analyzer directory больше не нужно.
 Откройте проект, сохраните файлы, вызовите **Show Navigation Flow Diagram** и нажмите **Refresh**.
 Экспортировать Gradle-модель для этого плагина не требуется.

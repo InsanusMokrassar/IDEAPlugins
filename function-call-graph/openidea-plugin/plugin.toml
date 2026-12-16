@@ -5,7 +5,7 @@ description = "Explore resolved Java and Kotlin callers, callees and callable re
 authors = ["InsanusMokrassar"]
 homepage = "https://github.com/InsanusMokrassar/IDEAPlugins"
 categories = ["tools"]
-engines.openidea = "^1.6"
+engines.openidea = "^1.23"
 wasm = "dist/plugin.wasm"
 activation = ["on-view:calls", "on-command:*"]
 

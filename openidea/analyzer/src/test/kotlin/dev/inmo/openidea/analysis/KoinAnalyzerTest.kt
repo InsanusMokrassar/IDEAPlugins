@@ -9,7 +9,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Resolves published Koin 4.2.2 and MicroUtils 0.30.1 binaries in the standalone environment. */
+/** Resolves published Koin and MicroUtils libraries in the standalone environment. */
 class KoinAnalyzerTest {
     @get:Rule val temporary = TemporaryFolder()
 

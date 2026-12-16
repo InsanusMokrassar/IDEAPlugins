@@ -5,14 +5,14 @@
 Анализатор поддерживает фабрики View, интеракторы с
 `NavigationNode<Config, Base>` и обёртки над операциями навигации.
 
-Для **OpenIDEA 0.1.43+** доступен [отдельный плагин](openidea-plugin/README.md):
+Для **OpenIDEA 0.1.60+** доступен [отдельный плагин](openidea-plugin/README.md):
 диаграмма, переходы к исходникам и экспорт Mermaid через тот же standalone-анализатор.
 Анализатор включён в `.oiplugin`; сборка — `./build-openidea-plugin.sh` из корня репозитория.
 
 ## Работа в IDEA
 
 Версия плагина **0.1.2** предназначена для **IntelliJ IDEA 2026.3, ветка 263**,
-начиная с build **263.7307**, с включённым Kotlin. Проверена на **263.7307.200**.
+начиная с build **263.7307**, с включённым Kotlin. Проверена на **2026.3.1 (263.8311.190)**.
 Идентификатор плагина: `dev.inmo.idea.navigation.flow.diagram`.
 
 1. Установите ZIP плагина через **Settings → Plugins → ⚙ → Install Plugin from Disk**.

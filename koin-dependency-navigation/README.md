@@ -1,8 +1,8 @@
 # Koin Dependency Navigation
 
-Плагин для IntelliJ IDEA **2026.3 (ветка 263, build 263.7307.200)** с Kotlin K2. Добавляет переходы между регистрациями Koin и местами получения зависимостей, включая обёртки над DI-вызовами в исходниках проекта.
+Плагин для IntelliJ IDEA **2026.3.1 (ветка 263, build 263.8311.190)** с Kotlin K2. Добавляет переходы между регистрациями Koin и местами получения зависимостей, включая обёртки над DI-вызовами в исходниках проекта.
 
-Для **OpenIDEA 0.1.43+** доступен [отдельный плагин со встроенным анализатором](openidea-plugin/README.md).
+Для **OpenIDEA 0.1.60+** доступен [отдельный плагин со встроенным анализатором](openidea-plugin/README.md).
 
 ## Установка и работа
 
@@ -53,7 +53,7 @@ ZIP появляется в `koin-dependency-navigation/build/distributions/`. �
 собирает все три плагина в `local.dists/`. Версия Koin задаётся в `koin-dependency-navigation/build.gradle.kts`.
 Для IDEA 2026.2 доступен прежний релиз 1.0.2; ветка 263 использует новые Kotlin Analysis API.
 
-Тесты используют настоящие IntelliJ fixtures, K2 Analysis API, Koin 4.2.2 и MicroUtils 0.30.1.
+Тесты используют IntelliJ fixtures, K2 Analysis API, Koin 4.2.2 и MicroUtils 0.33.1.
 Проверяются оба направления переходов, типы, qualifiers, bindings, цепочки обёрток,
 HTML-экранирование, отсутствие ложных маркеров, обновление кэша и отмена фонового анализа.
 Отчёт: `koin-dependency-navigation/build/reports/tests/test/index.html`.

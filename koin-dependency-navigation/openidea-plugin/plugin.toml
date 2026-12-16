@@ -5,7 +5,7 @@ description = "Navigate between semantically resolved Koin definitions and looku
 authors = ["InsanusMokrassar"]
 homepage = "https://github.com/InsanusMokrassar/IDEAPlugins"
 categories = ["frameworks", "tools"]
-engines.openidea = "^1.6"
+engines.openidea = "^1.23"
 wasm = "dist/plugin.wasm"
 activation = ["on-view:koin", "on-command:*", "on-language:kotlin"]
 

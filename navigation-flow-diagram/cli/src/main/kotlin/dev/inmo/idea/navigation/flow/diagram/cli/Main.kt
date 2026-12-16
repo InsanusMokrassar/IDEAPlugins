@@ -7,11 +7,13 @@ import dev.inmo.idea.navigation.flow.diagram.analysis.KotlinSource
 import dev.inmo.idea.navigation.flow.diagram.analysis.NavigationAnalyzer
 import dev.inmo.idea.navigation.flow.diagram.analysis.NavigationGraph
 import dev.inmo.idea.navigation.flow.diagram.analysis.SourceSelection
+import org.jetbrains.kotlin.CoreEnvironmentDeprecation
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
+import org.jetbrains.kotlin.cli.create
 import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
 import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
-import org.jetbrains.kotlin.config.CommonConfigurationKeys
 import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.config.moduleName
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import java.io.IOException
 import java.io.PrintStream
@@ -166,15 +168,14 @@ internal fun discoverKotlinFiles(project: Path, includeTests: Boolean): List<Pat
 
 private data class AnalysisResult(val graph: NavigationGraph, val sourceHashes: Map<String, String>?)
 
-@OptIn(CompilerConfiguration.Internals::class, org.jetbrains.kotlin.K1Deprecation::class)
+@OptIn(CoreEnvironmentDeprecation::class)
 private fun analyze(project: Path, files: List<Path>, includeSourceHashes: Boolean): AnalysisResult {
     val hashes = if (includeSourceHashes) linkedMapOf<String, String>() else null
     if (files.isEmpty()) return AnalysisResult(NavigationGraph(diagnostics = listOf(Diagnostic(null, "No Kotlin source files found in $project."))), hashes)
     val disposable = Disposer.newDisposable("navigation-flow-diagram")
     try {
-        val configuration = CompilerConfiguration().apply {
-            put(CommonConfigurationKeys.MODULE_NAME, "navigation-flow-diagram")
-            put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE)
+        val configuration = CompilerConfiguration.create(messageCollector = MessageCollector.NONE).apply {
+            moduleName = "navigation-flow-diagram"
         }
         val environment = KotlinCoreEnvironment.createForProduction(disposable, configuration, EnvironmentConfigFiles.JVM_CONFIG_FILES)
         val factory = KtPsiFactory(environment.project, false)

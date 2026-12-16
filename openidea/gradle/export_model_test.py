@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import tomllib
 import unittest
 import zipfile
 
@@ -13,6 +14,9 @@ class ExportModelTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.script = Path(__file__).with_name('export-model.gradle').resolve()
+        catalog = cls.script.parents[2] / 'gradle/libs.versions.toml'
+        with catalog.open('rb') as versions:
+            cls.kotlin_version = tomllib.load(versions)['versions']['kotlin']
         candidates = list((Path.home() / '.gradle/wrapper/dists/gradle-9.5.0-bin').glob('*/gradle-9.5.0/bin/gradle'))
         cls.gradle = os.environ.get('GRADLE_EXECUTABLE') or (str(candidates[0]) if candidates else None)
         if cls.gradle is None:
@@ -39,7 +43,8 @@ class ExportModelTest(unittest.TestCase):
         return path
 
     def run_export(self, *properties, success=True):
-        result = subprocess.run([self.gradle, '--offline', '--no-daemon', '--max-workers=2', '--console=plain',
+        offline = [] if os.environ.get('OPENIDEA_EXPORT_TEST_ONLINE') == 'true' else ['--offline']
+        result = subprocess.run([self.gradle, *offline, '--no-daemon', '--max-workers=2', '--console=plain',
                                  '--init-script', str(self.script), 'exportOpenIdeaAnalysis', *properties],
                                 cwd=self.root, text=True, capture_output=True, timeout=120)
         output = result.stdout + result.stderr
@@ -54,7 +59,7 @@ class ExportModelTest(unittest.TestCase):
         self.write('settings.gradle', '''pluginManagement {
             repositories { mavenCentral(); gradlePluginPortal() }
             resolutionStrategy.eachPlugin {
-                if (requested.id.id.startsWith('org.jetbrains.kotlin')) useModule('org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0')
+                if (requested.id.id.startsWith('org.jetbrains.kotlin')) useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
             }
         }
         rootProject.name = 'kotlin-fixture'
@@ -94,7 +99,8 @@ class ExportModelTest(unittest.TestCase):
 
     def test_kotlin_jvm_sources_and_libraries_are_exported_without_compiling(self):
         self.kotlin_settings()
-        self.write('build.gradle', "plugins { id 'org.jetbrains.kotlin.jvm' version '2.4.0' }\nrepositories { mavenCentral() }\nsourceSets.main.java.srcDir(projectDir)\n")
+        self.write('build.gradle', f"plugins {{ id 'org.jetbrains.kotlin.jvm' version '{self.kotlin_version}' }}\n"
+                   "repositories { mavenCentral() }\nsourceSets.main.java.srcDir(projectDir)\n")
         model = self.run_export()
         modules = {module['name']: module for module in model['modules']}
         self.assertIn('src/main/kotlin', modules[':main']['sourceRoots'])
@@ -106,7 +112,7 @@ class ExportModelTest(unittest.TestCase):
 
     def test_kmp_requires_one_jvm_target_and_exports_its_common_source_closure(self):
         self.kotlin_settings()
-        self.write('build.gradle', '''plugins { id 'org.jetbrains.kotlin.multiplatform' version '2.4.0' }
+        self.write('build.gradle', f"plugins {{ id 'org.jetbrains.kotlin.multiplatform' version '{self.kotlin_version}' }}\n" + '''
         repositories { mavenCentral() }
         kotlin {
             jvm('desktop'); jvm('server')
